@@ -15,3 +15,35 @@ jobs:
       - run: python -m pip install ".[test]"
       - run: python -m pytest -q
       - run: cd /tmp && fixscore verify
+      - name: Replay every recorded repair in a fresh container
+        if: hashFiles('examples/results.json') != ''
+        run: fixscore replay examples/results.json
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[test]"
+      - run: python -m pytest -q --ignore=tests/test_docker.py
+      - run: fixscore --help
+  offline-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Check packaged report and browser interaction
+        if: hashFiles('examples/results.json') != ''
+        run: |
+          cp examples/results.json /tmp/results.json
+          (cd /tmp && fixscore report results.json)
+          cmp examples/report.html /tmp/report.html
+          cmp examples/scores.csv /tmp/scores.csv
+          python browser_test.py /tmp/report.html

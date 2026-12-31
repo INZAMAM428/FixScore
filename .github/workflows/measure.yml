@@ -1,8 +1,6 @@
 name: Local Qwen experiment
 on:
   workflow_dispatch:
-  push:
-    paths: ['.github/workflows/measure.yml']
 permissions:
   contents: read
 jobs:
@@ -40,7 +38,6 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8091/health || { tail /tmp/model.log; exit 1; }
           fixscore run
-          gzip -nc runs/*/results.json | base64 -w 160 | sed 's/^/FIXSCORE_DATA /'
           sha256sum runs/*/results.json
       - uses: actions/upload-artifact@v4
         if: always()

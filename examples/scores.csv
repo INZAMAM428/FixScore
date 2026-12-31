@@ -1,0 +1,16 @@
+case,phase,message,A,B,trials_per_mode,gain_pp,label,A_only,B_only,paired_p
+missing-config,before,Setup failed.,1,2,5,-20,weak,0,1,1
+missing-config,after,The configuration must be a JSON object. The required file config.json is missing.,5,0,5,100,helpful,5,0,0.0625
+typo,before,Missing setting.,3,2,5,20,weak,1,0,1
+typo,after,Check the spelling of the setting names. config.json requires the key port.,5,1,5,80,helpful,4,0,0.125
+text-number,before,Invalid value.,4,1,5,60,helpful,3,0,0.25
+busy-port,before,Could not start.,2,0,5,40,helpful,2,0,0.5
+missing-input,before,File not found.,5,5,5,0,too easy to judge,0,0,1
+missing-env,before,Environment incomplete.,5,3,5,40,helpful,2,0,0.5
+wrong-date,before,Invalid date.,1,4,5,-60,too easy to judge,0,3,0.25
+encoding,before,Read failed.,0,0,5,0,weak,0,0,1
+encoding,after,Check encoding in config.json or convert the file. sales.csv failed utf-8 decoding at byte 30.,0,2,5,-40,weak,0,2,0.5
+missing-output,before,Write failed.,0,0,5,0,weak,0,0,1
+missing-output,after,The destination is out/report.json. Create the folder out before running the command.,0,0,5,0,weak,0,0,1
+version,before,Unsupported version.,1,0,5,20,weak,1,0,1
+version,after,Set version to the integer 1. This program accepts only schema version 1.,1,0,5,20,weak,1,0,1
