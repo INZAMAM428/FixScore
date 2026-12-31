@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fixscore"
+version = "1.0.0"
+description = "Paired tests of how much diagnostics help an AI repair a broken program"
+requires-python = ">=3.11"
+authors = [{name = "INZAMAM428"}]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+fixscore = "fixscore.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["fixscore*"]
+
+[tool.setuptools.package-data]
+"fixscore.demo" = ["Dockerfile"]
+"fixscore" = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

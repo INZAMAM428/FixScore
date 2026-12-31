@@ -1,0 +1,48 @@
+name: Local Qwen experiment
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/measure.yml']
+permissions:
+  contents: read
+jobs:
+  evaluation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      FIXSCORE_MODEL: Qwen2.5-1.5B-Instruct-Q4_K_M
+      FIXSCORE_BASE_URL: http://127.0.0.1:8091/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - name: Verify the Docker fixtures
+        run: fixscore verify
+      - name: Fetch and verify CPU runtime and open weights
+        run: |
+          curl -fsSL --retry 3 -o /tmp/cpu.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13813/llama-b13813-bin-ubuntu-x64.tar.gz
+          echo '7bd102073c70aeab1e6e41907ce7a1399815dc4d68c764978d57fb8c763cc584  /tmp/cpu.tar.gz' | sha256sum -c -
+          mkdir /tmp/runtime
+          tar -xzf /tmp/cpu.tar.gz --strip-components=1 -C /tmp/runtime
+          curl -fsSL --retry 3 -o /tmp/model.gguf https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          echo '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  /tmp/model.gguf' | sha256sum -c -
+      - name: Run paired tests and retest weak messages
+        run: |
+          /tmp/runtime/llama-server --host 127.0.0.1 --port 8091 -m /tmp/model.gguf -c 2048 -np 1 -ngl 0 -t 4 --no-webui > /tmp/model.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8091/health 2>/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8091/health || { tail /tmp/model.log; exit 1; }
+          fixscore run
+          gzip -nc runs/*/results.json | base64 -w 160 | sed 's/^/FIXSCORE_DATA /'
+          sha256sum runs/*/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixscore-measurements
+          path: runs/
