@@ -17,6 +17,7 @@ def build():
             "--network=none",
             str(Path(__file__).parent / "demo"),
         ],
+        check=False,
         capture_output=True,
         text=True,
         timeout=300,
@@ -93,11 +94,14 @@ class Box:
     def __exit__(self, *args):
         try:
             self.proc.stdin.close()
-            if self.proc.wait(timeout=8) and not args:
-                raise RuntimeError("Worker failed during setup")
+            if self.proc.wait(timeout=8) and (not args or args[0] is None):
+                raise RuntimeError("Container exited abnormally")
         except (BrokenPipeError, subprocess.TimeoutExpired):
             subprocess.run(
-                ["docker", "rm", "-f", self.name], capture_output=True, timeout=20
+                ["docker", "rm", "-f", self.name],
+                check=False,
+                capture_output=True,
+                timeout=20,
             )
             self.proc.wait(timeout=10)
         finally:

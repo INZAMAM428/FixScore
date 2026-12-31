@@ -3,7 +3,7 @@
 import json
 import random
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .agent import solve
@@ -87,7 +87,7 @@ def run(image, cases, model, profile, seed, folder):
         "profile": profile,
         "seed": seed,
         "image": image,
-        "started": datetime.now(timezone.utc).isoformat(),
+        "started": datetime.now(UTC).isoformat(),
         "cases": {},
     }
 

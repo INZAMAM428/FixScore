@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
+      FIXSCORE_LLAMA_GRAMMAR: "1"
       FIXSCORE_MODEL: Qwen2.5-1.5B-Instruct-Q4_K_M
       FIXSCORE_BASE_URL: http://127.0.0.1:8091/v1
     steps:

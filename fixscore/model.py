@@ -24,6 +24,9 @@ class Model:
             raise ValueError(
                 "Set FIXSCORE_MODEL and, for remote use, FIXSCORE_API_KEY."
             )
+        self.grammar = os.getenv("FIXSCORE_LLAMA_GRAMMAR") == "1"
+        if self.grammar and not local:
+            raise ValueError("llama.cpp grammar mode is for loopback servers only")
         self.url = base + "/chat/completions"
         self.http = urllib.request.build_opener(NoRedirect)
 
@@ -49,13 +52,20 @@ class Model:
             "max_tokens": limit,
             "stream": False,
         }
+        if self.grammar and list(fields) == ["choice"]:
+            options = fields["choice"]["enum"]
+            body.pop("response_format")
+            body["grammar"] = "root ::= " + " | ".join(json.dumps(o) for o in options)
+            body["max_tokens"] = 5
+            body["messages"][0]["content"] += " Reply with the choice code alone."
         headers = {"Content-Type": "application/json"}
         if self.key:
             headers["Authorization"] = "Bearer " + self.key
         req = urllib.request.Request(self.url, json.dumps(body).encode(), headers)
         with self.http.open(req, timeout=90) as response:
             result = json.load(response)
-        data = json.loads(result["choices"][0]["message"]["content"])
+        content = result["choices"][0]["message"]["content"]
+        data = {"choice": content} if "grammar" in body else json.loads(content)
         if (
             not isinstance(data, dict)
             or set(data) != set(fields)
